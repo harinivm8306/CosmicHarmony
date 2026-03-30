@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CosmicHarmony – AI Music Universe</title>
+    <meta name="description"
+        content="A reactively beautiful 3D music visualizer built with AI for VishwaNova Hackathon.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;700&family=Space+Grotesk:wght@300;500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --accent: #7d5fff;
+            --secondary: #3ae374;
+            --bg: #050505;
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body,
+        html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg);
+            font-family: 'Outfit', sans-serif;
+            color: white;
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* UI Overlays */
+        .overlay {
+            position: fixed;
+            z-index: 10;
+            pointer-events: none;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 2rem;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .title-group h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 700;
+            letter-spacing: -1px;
+            background: linear-gradient(to right, #fff, var(--accent));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .title-group p {
+            font-size: 0.9rem;
+            opacity: 0.7;
+            margin-top: 0.2rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .controls {
+            pointer-events: all;
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(10px);
+            padding: 0.8rem 1.2rem;
+            border-radius: 50px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-3px);
+            border-color: var(--accent);
+            box-shadow: 0 10px 20px rgba(125, 95, 255, 0.2);
+        }
+
+        .btn-active {
+            border-color: var(--accent);
+            background: rgba(125, 95, 255, 0.1);
+        }
+
+        footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .credits {
+            max-width: 300px;
+        }
+
+        .credits h3 {
+            font-weight: 300;
+            font-size: 1.1rem;
+            line-height: 1.4;
+        }
+
+        .github-link {
+            pointer-events: all;
+            color: white;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            opacity: 0.6;
+            transition: opacity 0.3s;
+        }
+
+        .github-link:hover {
+            opacity: 1;
+        }
+
+        /* Intro Screen */
+        #intro-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #1a1a2e 0%, #050505 100%);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1s ease-out, visibility 1s;
+        }
+
+        #intro-overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .intro-content {
+            text-align: center;
+            animation: fadeIn 2s ease-out;
+        }
+
+        .intro-content h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .start-btn {
+            background: white;
+            color: black;
+            border: none;
+            padding: 1.2rem 3rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 2rem;
+            box-shadow: 0 15px 30px rgba(255, 255, 255, 0.1);
+        }
+
+        .start-btn:hover {
+            transform: scale(1.05);
+            background: var(--accent);
+            color: white;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Tooltip style message */
+        .interaction-hint {
+            position: fixed;
+            bottom: 10%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.8rem;
+            opacity: 0.4;
+            letter-spacing: 1px;
+            pointer-events: none;
+            z-index: 5;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .overlay {
+                padding: 1.5rem;
+            }
+
+            .title-group h1 {
+                font-size: 1.8rem;
+            }
+
+            footer {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1.5rem;
+            }
+
+            .controls {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="intro-overlay">
+        <div class="intro-content">
+            <h2>CosmicHarmony</h2>
+            <p>Experience the audio-reactive multiverse</p>
+            <button class="start-btn" id="start-btn">ENTER UNIVERSE</button>
+        </div>
+    </div>
+
+    <div class="overlay">
+        <header>
+            <div class="title-group">
+                <h1>CosmicHarmony</h1>
+                <p>AI Music Universe</p>
+            </div>
+            <div class="controls">
+                <label class="btn" for="audio-upload">
+                    <span>📁</span>
+                    <span>Upload Music</span>
+                    <input type="file" id="audio-upload" accept="audio/*" style="display:none">
+                </label>
+                <button class="btn" id="mute-btn">
+                    <span id="mute-icon">🔊</span>
+                    <span id="mute-text">Mute</span>
+                </button>
+                <button class="btn" id="theme-btn">
+                    <span>✨</span>
+                    <span>Theme</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="interaction-hint">
+            DRAG & DROP MUSIC OR CLICK TO SPAWN SUPERNOVAS
+        </div>
+
+        <footer>
+            <div class="credits">
+                <h3>Built with AI for the future of digital expression.</h3>
+            </div>
+            <a href="https://github.com/yourusername/CosmicHarmony" target="_blank" class="github-link">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                    <path
+                        d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
+                </svg>
+                GitHub Project
+            </a>
+        </footer>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+    <script>
+        // --- Audio Logic ---
+        let audioCtx, analyser, source;
+        let isMuted = false;
+        let dataArray;
+
+        // CORS-friendly fallback or user can upload
+        const AUDIO_URL = 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3';
+        const audio = new Audio();
+        audio.src = AUDIO_URL;
+        audio.crossOrigin = "anonymous";
+        audio.loop = true;
+
+        async function initAudio() {
+            if (audioCtx) {
+                if (audioCtx.state === 'suspended') {
+                    await audioCtx.resume();
+                }
+                audio.play();
+                return;
+            }
+
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioCtx.createAnalyser();
+                source = audioCtx.createMediaElementSource(audio);
+                source.connect(analyser);
+                analyser.connect(audioCtx.destination);
+                analyser.fftSize = 256;
+                const bufferLength = analyser.frequencyBinCount;
+                dataArray = new Uint8Array(bufferLength);
+
+                await audioCtx.resume();
+                const playPromise = audio.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch(error => {
+                        console.log("Autoplay prevented or network error. Use the UI to start.");
+                    });
+                }
+            } catch (e) {
+                console.error("Audio init failed:", e);
+            }
+        }
+
+        function handleFileUpload(file) {
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            audio.src = url;
+            audio.play();
+            if (audioCtx) audioCtx.resume();
+        }
+
+        // --- Three.js Logic ---
+        let scene, camera, renderer, starSystem, planet, glowSphere;
+        const particlesCount = 8000;
+        let starGeometry, starMaterial, positions, colors;
+        let mouseX = 0, mouseY = 0;
+        let targetX = 0, targetY = 0;
+
+        const themes = [
+            { main: 0x7d5fff, secondary: 0x3ae374, bg: 0x050505 }, // Purple/Cyan
+            { main: 0xff4d4d, secondary: 0xffd32d, bg: 0x0a0505 }, // Fire
+            { main: 0x0fbcf9, secondary: 0x05c46b, bg: 0x050a0a }, // Ocean
+            { main: 0xff5e57, secondary: 0xef5777, bg: 0x050510 }  // Sunset
+        ];
+        let currentTheme = 0;
+
+        function init3D() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
+            camera.position.z = 500;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            // Stars
+            starGeometry = new THREE.BufferGeometry();
+            positions = new Float32Array(particlesCount * 3);
+            colors = new Float32Array(particlesCount * 3);
+
+            for (let i = 0; i < particlesCount; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 2000;
+                positions[i * 3 + 1] = (Math.random() - 0.5) * 2000;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 2000;
+
+                const color = new THREE.Color(themes[currentTheme].main);
+                colors[i * 3] = color.r;
+                colors[i * 3 + 1] = color.g;
+                colors[i * 3 + 2] = color.b;
+            }
+
+            starGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            starGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            starMaterial = new THREE.PointsMaterial({
+                size: 2,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.8,
+                blending: THREE.AdditiveBlending
+            });
+
+            starSystem = new THREE.Points(starGeometry, starMaterial);
+            scene.add(starSystem);
+
+            // Main Planet
+            const planetGeo = new THREE.IcosahedronGeometry(100, 15);
+            const planetMat = new THREE.MeshPhongMaterial({
+                color: 0x111111,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.3
+            });
+            planet = new THREE.Mesh(planetGeo, planetMat);
+            scene.add(planet);
+
+            // Inner Core
+            const coreGeo = new THREE.SphereGeometry(60, 32, 32);
+            const coreMat = new THREE.MeshBasicMaterial({
+                color: themes[currentTheme].secondary,
+                transparent: true,
+                opacity: 0.5
+            });
+            glowSphere = new THREE.Mesh(coreGeo, coreMat);
+            scene.add(glowSphere);
+
+            // Light
+            const light = new THREE.PointLight(0xffffff, 1, 1000);
+            light.position.set(200, 200, 200);
+            scene.add(light);
+            scene.add(new THREE.AmbientLight(0x404040));
+
+            animate();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Music Reactivity
+            let avgFrequency = 0;
+            if (analyser) {
+                analyser.getByteFrequencyData(dataArray);
+                let sum = 0;
+                for (let i = 0; i < dataArray.length; i++) {
+                    sum += dataArray[i];
+                }
+                avgFrequency = sum / dataArray.length;
+
+                // Scale planet
+                const scale = 1 + (avgFrequency / 255) * 0.5;
+                planet.scale.set(scale, scale, scale);
+                glowSphere.scale.set(scale * 0.8, scale * 0.8, scale * 0.8);
+                glowSphere.material.opacity = 0.2 + (avgFrequency / 255) * 0.6;
+
+                // Pulse stars
+                starMaterial.size = 1 + (avgFrequency / 255) * 3;
+            }
+
+            // Smooth Movement
+            targetX += (mouseX - targetX) * 0.05;
+            targetY += (mouseY - targetY) * 0.05;
+
+            starSystem.rotation.y += 0.001;
+            starSystem.rotation.x += 0.0005;
+
+            planet.rotation.y -= 0.002;
+            planet.rotation.z += 0.001;
+
+            camera.position.x += (targetX - camera.position.x) * 0.05;
+            camera.position.y += (-targetY - camera.position.y) * 0.05;
+            camera.lookAt(scene.position);
+
+            renderer.render(scene, camera);
+        }
+
+        function spawnStars(x, y) {
+            // Convert screen to 3D space
+            const vector = new THREE.Vector3(
+                (x / window.innerWidth) * 2 - 1,
+                -(y / window.innerHeight) * 2 + 1,
+                0.5
+            );
+            vector.unproject(camera);
+            const dir = vector.sub(camera.position).normalize();
+            const distance = -camera.position.z / dir.z;
+            const pos = camera.position.clone().add(dir.multiplyScalar(distance));
+
+            // Small burst of stars
+            const burst = 50;
+            const newPos = new Float32Array(burst * 3);
+            const newColors = new Float32Array(burst * 3);
+            const burstColor = new THREE.Color(themes[currentTheme].secondary);
+
+            for (let i = 0; i < burst; i++) {
+                newPos[i * 3] = pos.x + (Math.random() - 0.5) * 50;
+                newPos[i * 3 + 1] = pos.y + (Math.random() - 0.5) * 50;
+                newPos[i * 3 + 2] = pos.z + (Math.random() - 0.5) * 50;
+
+                newColors[i * 3] = burstColor.r;
+                newColors[i * 3 + 1] = burstColor.g;
+                newColors[i * 3 + 2] = burstColor.b;
+            }
+
+            const burstGeo = new THREE.BufferGeometry();
+            burstGeo.setAttribute('position', new THREE.BufferAttribute(newPos, 3));
+            burstGeo.setAttribute('color', new THREE.BufferAttribute(newColors, 3));
+            const burstPoints = new THREE.Points(burstGeo, new THREE.PointsMaterial({
+                size: 4,
+                vertexColors: true,
+                transparent: true,
+                opacity: 1,
+                blending: THREE.AdditiveBlending
+            }));
+            scene.add(burstPoints);
+
+            // Animate disappearance
+            let opacity = 1;
+            const fade = () => {
+                opacity -= 0.02;
+                burstPoints.material.opacity = opacity;
+                burstPoints.scale.multiplyScalar(1.02);
+                if (opacity > 0) requestAnimationFrame(fade);
+                else {
+                    scene.remove(burstPoints);
+                    burstGeo.dispose();
+                }
+            };
+            fade();
+        }
+
+        // --- Event Listeners ---
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            document.getElementById('intro-overlay').classList.add('hidden');
+            initAudio();
+            init3D();
+        });
+
+        document.getElementById('mute-btn').addEventListener('click', () => {
+            isMuted = !isMuted;
+            audio.muted = isMuted;
+            document.getElementById('mute-icon').innerText = isMuted ? '🔇' : '🔊';
+            document.getElementById('mute-text').innerText = isMuted ? 'Unmute' : 'Mute';
+            document.getElementById('mute-btn').classList.toggle('btn-active', isMuted);
+        });
+
+        document.getElementById('theme-btn').addEventListener('click', () => {
+            currentTheme = (currentTheme + 1) % themes.length;
+            const theme = themes[currentTheme];
+
+            // Update colors in buffer
+            const colorAttr = starGeometry.attributes.color;
+            const col = new THREE.Color(theme.main);
+            for (let i = 0; i < particlesCount; i++) {
+                colorAttr.setXYZ(i, col.r, col.g, col.b);
+            }
+            colorAttr.needsUpdate = true;
+
+            glowSphere.material.color.setHex(theme.secondary);
+
+            // CSS Theme update
+            document.documentElement.style.setProperty('--accent', '#' + theme.main.toString(16).padStart(6, '0'));
+        });
+
+        document.getElementById('audio-upload').addEventListener('change', (e) => {
+            handleFileUpload(e.target.files[0]);
+        });
+
+        window.addEventListener('dragover', (e) => {
+            e.preventDefault();
+        });
+
+        window.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (e.dataTransfer.files[0]) {
+                handleFileUpload(e.dataTransfer.files[0]);
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX - window.innerWidth / 2) / 2;
+            mouseY = (e.clientY - window.innerHeight / 2) / 2;
+        });
+
+        window.addEventListener('mousedown', (e) => {
+            if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') {
+                spawnStars(e.clientX, e.clientY);
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Mobile touch support
+        window.addEventListener('touchstart', (e) => {
+            if (e.touches[0] && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') {
+                spawnStars(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        });
+
+    </script>
+</body>
+
+</html>
